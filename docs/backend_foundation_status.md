@@ -149,3 +149,92 @@ migrations, registration/login/refresh/logout/password-reset API under
 `/api/v1/auth/`, rotating refresh with blacklist/reuse revocation,
 role permissions replacing the core placeholders, and tests. Verify
 against real PostgreSQL if available by then. Day 5 not started.
+
+---
+
+# Day 5 Update — Custom User Model & User Management Foundation
+
+> Day 5 implemented after Day 4 above. Module guide:
+> [accounts_module.md](accounts_module.md).
+> **Completion status: COMPLETE** (same PostgreSQL environment
+> limitation: configuration implemented, live PostgreSQL not verified
+> in the build environment; migrations applied and verified on
+> SQLite via the explicit `DB_ENGINE=sqlite` override).
+
+## Day 5 implemented
+
+- `apps.accounts` with custom `User` (`AbstractBaseUser` +
+  `PermissionsMixin`, email `USERNAME_FIELD`, UUID PK,
+  `AUTH_USER_MODEL = "accounts.User"` set before first migration),
+  `UserManager` (`create_user`/`create_superuser`, email
+  normalization, case-insensitive unique email via `Lower()` index).
+- Models: `User`, `UserRole` (many per user, active-unique constraint,
+  audited revocation), `UserProfile`, `UserSettings`, `UserDevice`.
+  Account status (`active`/`inactive`/`suspended`/
+  `pending_verification`) with `is_active` coherence and server-side
+  `IsActiveAccount` permission blocking non-active users.
+- Auto-provisioning of profile/settings/student role on user creation
+  (idempotent; admin role added for superusers).
+- Serializers (no password hash, no staff/superuser fields, roles and
+  status read-only, push token write-only) and API under
+  `/api/v1/accounts/`: `me/`, `me/profile/` (PATCH), `me/settings/`
+  (GET/PATCH), `devices/` (GET/POST upsert), `devices/{id}/`
+  (DELETE deactivate). Session auth (Day 4); **JWT is Day 6, not
+  implemented**.
+- Django Admin for User (email-login UserAdmin, role/profile inlines),
+  UserProfile, UserSettings, UserRole, UserDevice (push token masked).
+- Migration `accounts.0001_initial` generated and applied on SQLite;
+  `createsuperuser --noinput` verified on a throwaway SQLite DB
+  (removed afterwards).
+
+## Day 5 files
+
+Created: `backend/apps/accounts/{__init__,apps,models,managers,admin,
+serializers,views,urls,permissions,services,validators,signals}.py`,
+`backend/apps/accounts/migrations/{__init__,0001_initial}.py`,
+`backend/apps/accounts/tests/{__init__,test_models,test_managers,
+test_serializers,test_admin,test_api}.py`, `docs/accounts_module.md`.
+Modified: `backend/config/settings/base.py` (accounts app +
+`AUTH_USER_MODEL`), `backend/config/urls.py` (accounts routes),
+this status document.
+
+## Day 5 tests and checks
+
+| Command | Result |
+|---|---|
+| `manage.py check` | No issues |
+| `manage.py makemigrations accounts` | `0001_initial` created (5 models + constraints/indexes) |
+| `manage.py migrate` (throwaway SQLite) | All contrib + `accounts.0001_initial` applied OK |
+| `createsuperuser --noinput` (throwaway SQLite) | Created; staff/superuser, roles, profile/settings verified; DB removed |
+| `manage.py test apps.accounts` | **39 tests, OK** |
+| `manage.py test` (full suite) | **53 tests, OK** (39 accounts + 14 Day 4 core) |
+| `python -m pytest -q` | **53 passed** |
+| `runserver` + curl | `/api/v1/health/` 200; `/api/v1/accounts/me/` unauthenticated 403 with error envelope; schema lists all 5 accounts paths. Server stopped. |
+
+## Day 5 known issues / remaining tasks
+
+- PostgreSQL still not live-verified in this environment (see Day 4
+  limitation); run `migrate` + tests against real PostgreSQL first
+  chance. The `Lower(email)` unique constraint and conditional unique
+  constraint are PostgreSQL-compatible by design.
+- JWT auth, registration/login, email verification, password reset,
+  social login: **Day 6**, not implemented.
+- Pending Day 3 accounts models: `UserSession` (Day 6),
+  `UserLanguagePreference`, `UserPrivacySettings`; `Language` and
+  `MediaAsset` FKs arrive with content apps (codes/references stored
+  meanwhile).
+- Push-token encryption at rest, account deletion/anonymization
+  execution, and child-safety/age-gate decisions remain open
+  (launch-blocking items from Day 1–Day 3 unchanged).
+- Redis/Celery, object storage, FCM, AdMob/IAP, deployment/CI:
+  designed, not implemented. BR-ADS-01 enforcement arrives with the
+  advertisements app.
+
+## Day 6 recommendation
+
+**Day 6 — Registration, Login, JWT Authentication:** add
+djangorestframework-simplejwt (or equivalent per ADR-007), `UserSession`
+refresh-token tracking (jti/family, rotation, blacklist, reuse
+revocation), `/api/v1/auth/` register/login/refresh/logout/
+password-reset, email verification, account-status checks at
+login/refresh, auth throttling, and tests. Day 6 not started.

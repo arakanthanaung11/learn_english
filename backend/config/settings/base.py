@@ -49,9 +49,12 @@ INSTALLED_APPS = [
     "rest_framework",
     "corsheaders",
     "drf_spectacular",
-    # Local apps (Day 4: core only; future apps are added per Day 2 plan)
+    # Local apps (future apps are added per Day 2 plan)
     "apps.core",
+    "apps.accounts",
 ]
+
+AUTH_USER_MODEL = "accounts.User"
 
 MIDDLEWARE = [
     "corsheaders.middleware.CorsMiddleware",
@@ -169,7 +172,7 @@ CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
 
 # ---------------------------------------------------------------------------
 # Django REST Framework
-# JWT authentication is planned (Day 2 ADR) but NOT implemented on Day 4;
+# JWT authentication is planned (Day 2 ADR) but NOT implemented yet (Day 6);
 # SessionAuthentication only, and protected endpoints default to
 # IsAuthenticated so nothing future is anonymous by accident.
 # ---------------------------------------------------------------------------

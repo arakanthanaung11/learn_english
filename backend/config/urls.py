@@ -20,6 +20,7 @@ admin.site.index_title = "Content and platform administration"
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/v1/", include("apps.core.urls")),
+    path("api/v1/accounts/", include("apps.accounts.urls")),
 ]
 
 if settings.API_DOCS_ENABLED:
