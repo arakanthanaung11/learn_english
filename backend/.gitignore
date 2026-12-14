@@ -1,0 +1,21 @@
+# Environment / secrets — never commit real credentials
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Django
+db.sqlite3
+staticfiles/
+media/
+*.log
+
+# Test / coverage
+.coverage
+htmlcov/
+.pytest_cache/

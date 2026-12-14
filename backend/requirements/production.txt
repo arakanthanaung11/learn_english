@@ -1,0 +1,4 @@
+# Production runtime. Gunicorn serves Django behind Nginx
+# (Day 2 deployment design); deployment itself is a later day.
+-r base.txt
+gunicorn==27.0.1
