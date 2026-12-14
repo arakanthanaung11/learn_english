@@ -2,6 +2,82 @@
 
 Last updated: 2026-12-14
 
+## Latest task: CEFR curriculum map Pre-A1–C2 and level outcomes
+
+Inspected first: branch `main` @ `3159e68`, working tree clean, `docs/`
+contained only `PRD.md`. Implemented **only** the curriculum-map
+documentation; no app code, lesson content, dependencies, or config changed.
+
+### Files changed
+
+| File | Change |
+|---|---|
+| `docs/CEFR_CURRICULUM_MAP.md` | **Added.** Draft v0.1: map-at-a-glance table (vocabulary/hour estimates, app priority), per-level outcomes for Pre-A1, A1, A2, B1, B2, C1, C2 by skill (listening/speaking/reading/writing/vocabulary/grammar/pronunciation) with outcome IDs, suggested units, exit criteria per level, placement/progression rules, mapping to the PRD MVP, content-authoring template, limitations/open questions. |
+| `PROJECT_STATUS.md` | **Updated** (this section). |
+
+Committed and pushed to `main` on 2026-12-14 at the owner's request.
+
+### Checks executed
+
+```text
+$ python3 level/outcome check on docs/CEFR_CURRICULUM_MAP.md
+Pre-A1..C2 headings: all 7 present
+Exit criteria sections: 7 (one per level)
+outcome IDs: 60 mentions, 58 unique
+bytes: 17139, lines: 352
+acceptance checked: 5
+
+$ grep trailing whitespace  -> none
+$ git status --short        -> ?? docs/CEFR_CURRICULUM_MAP.md
+                               (plus this PROJECT_STATUS.md edit)
+```
+
+No Flutter analyze/test: documentation-only change, no Dart touched.
+
+### Offline task: manual Android test
+
+**Not executed on a physical Android device** — this environment has no
+Android device/emulator and no Flutter toolchain, and the app itself is
+still the counter demo, so there is no curriculum flow in the app to test.
+Document rendering was verified structurally (headings, tables, outcome IDs)
+as above. Manual steps for the owner on Android:
+
+1. Open `docs/CEFR_CURRICULUM_MAP.md` in the GitHub Android app or a mobile
+   browser (after push), or transfer the file to the phone and open it in a
+   Markdown viewer.
+2. Scroll the "Map at a glance" table horizontally; check all 7 level rows
+   are readable.
+3. Jump to each level section (Pre-A1…C2); check outcome bullets and
+   **Exit criteria** render without overlapping text.
+4. Tap the `PRD.md` link in the header table; check it opens the PRD.
+
+Expected: all sections readable, tables scroll, link works.
+Actual (this environment): not run on Android — **unverified on device**;
+structural checks passed locally.
+
+### Known limitations (this task)
+
+- CEFR outcomes are paraphrases for curriculum planning, not an official
+  certification or exam-alignment claim.
+- Vocabulary-size and guided-hour figures are planning estimates.
+- Speaking outcomes above A1 cannot be assessed by multiple-choice quizzes;
+  assessment method is undecided (post-MVP).
+- Whether Burmese explanations continue beyond A2 is undecided.
+- C1–C2 are mapped for completeness; no content is planned for them yet.
+
+### Blockers / next-day task
+
+- Blockers: owner decisions from the PRD (Q1 personas, Q2 content
+  source/rights, Q4 state management) still gate content/feature work.
+  Android on-device verification needs the owner's phone (steps above).
+- Next-day task: owner reviews the PRD + this curriculum map and answers
+  Q1/Q2/Q4; then author the first Pre-A1 lesson content file using the
+  §6 template, or scaffold the app shell — owner picks the order.
+
+---
+
+## Previous task: PRD, MVP scope, personas, assumptions, risks
+
 ## Current state (inspected before this change)
 
 - Branch: `main`, HEAD `21b2fe5` ("hh"), working tree clean before this task.
