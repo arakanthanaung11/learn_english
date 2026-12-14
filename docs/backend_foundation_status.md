@@ -238,3 +238,114 @@ refresh-token tracking (jti/family, rotation, blacklist, reuse
 revocation), `/api/v1/auth/` register/login/refresh/logout/
 password-reset, email verification, account-status checks at
 login/refresh, auth throttling, and tests. Day 6 not started.
+
+---
+
+# Day 6 Update — Registration, Login & JWT Authentication
+
+> Day 6 — User Registration, Login & JWT Authentication.
+> Details: [authentication_module.md](authentication_module.md) ·
+> Flutter contract: [authentication_api_contract.md](authentication_api_contract.md).
+> **Completion status: COMPLETE** (PostgreSQL live-verification and
+> real email delivery remain environment limitations, below).
+> Nothing committed or pushed as part of the Day 6 work itself.
+
+## Day 6 implemented
+
+- `djangorestframework-simplejwt==5.5.1` pinned in
+  `requirements/base.txt`; token-blacklist app installed. JWT Bearer
+  is the primary DRF authentication (session retained for
+  admin/browsable dev); `IsAuthenticated` default unchanged.
+- Access 15 min / refresh 7 days (env-configurable; Day 6 instruction
+  supersedes ADR-007's ~30-day refresh), HS256, signing key from env
+  (`JWT_SIGNING_KEY` or `DJANGO_SECRET_KEY`), rotation + blacklist
+  after rotation on.
+- `UserSession` model (Day 3 spec): jti + token family, device FK,
+  issued/expires/last-used/rotated/revoked + reason, minimized
+  IP/user-agent. Raw refresh tokens never stored (blacklist by jti
+  only). Migration `accounts.0002_usersession`.
+- Endpoints under `/api/v1/accounts/`: `register/` (201, no JWT,
+  atomic profile/settings/student role, verification email sent,
+  privileged fields rejected), `login/` (generic 401, status gate,
+  session + last_login), `token/refresh/` (rotation, reuse revokes
+  family, status recheck), `logout/` (idempotent 200, blacklist +
+  revoke; access token valid until expiry), `me/` GET + PATCH
+  (names only; email/role/status rejected), `password/change/`
+  (revokes other families), `password/reset/` +
+  `password/reset/confirm/` (generic response, Django reset token,
+  24h, single-use, revokes all sessions), `email/verify/` +
+  `email/verification/resend/` (signed token, 48h, single-use,
+  generic resend). Day 5 profile/settings/devices unchanged, now
+  JWT-authenticated.
+- Registration status decision: `active` + `email_verified_at=null`,
+  login allowed before verification (FR-004 gates sensitive actions,
+  strictness TBD); `IsEmailVerified` permission added for future
+  sensitive endpoints. Error envelope and direct payloads retained
+  (no `{success,message,data}` wrapper); email-only payloads (no
+  username).
+- Scoped auth throttling (register 10/hour, login 10/min, refresh
+  30/min, reset 5/hour, resend 5/hour; env-configurable,
+  `NUM_PROXIES=0` anti-spoofing; locmem cache caveat until Redis).
+- Email: console backend in development (printed, not delivered),
+  SMTP-from-env default in production, no provider provisioned;
+  frontend reset/verify URL templates from env. Tokens never logged.
+- OpenAPI: all auth endpoints annotated; `jwtAuth` Bearer scheme;
+  schema generation warning-free. `.env.example` extended with
+  JWT/email/frontend/throttle variables (placeholders only).
+
+## Day 6 files
+
+- Created: `backend/apps/accounts/exceptions.py`,
+  `backend/apps/accounts/throttling.py`,
+  `backend/apps/accounts/migrations/0002_usersession.py`,
+  `backend/apps/accounts/tests/test_auth.py` (45 tests),
+  `docs/authentication_module.md`,
+  `docs/authentication_api_contract.md`.
+- Modified: `backend/apps/accounts/{models,services,serializers,
+  views,urls,permissions,admin}.py`,
+  `backend/config/settings/{base,development,production}.py`,
+  `backend/requirements/base.txt`, `backend/.env.example`,
+  `docs/backend_foundation_status.md` (this section).
+
+## Day 6 tests and checks
+
+| Command | Result |
+|---|---|
+| `manage.py test apps.accounts.tests.test_auth` | **45 tests, OK** |
+| `manage.py test` (full suite) | **98 tests, OK** (53 Day 4/5 + 45 Day 6) |
+| `python -m pytest -q` | **98 passed** |
+| `manage.py check` | No issues |
+| `manage.py check --deploy` (dummy production env) | No issues |
+| `manage.py makemigrations --check --dry-run` | No changes detected |
+| `manage.py migrate` (throwaway SQLite) | `accounts.0002` + `token_blacklist` migrations applied OK |
+| `manage.py spectacular` | Schema generated, no warnings; all auth paths + `jwtAuth` present |
+| `runserver` + curl smoke (throwaway SQLite) | health 200; register 201; verification link from console email → verify 200; login 200; me with Bearer 200 / without 401; refresh rotates; logout 200; reuse after logout 401 `token_reuse_detected`; wrong password generic 401. Server stopped. |
+
+## Day 6 known issues / remaining tasks
+
+- PostgreSQL still not live-verified in this environment; tests,
+  migrate, and smoke used the explicit `DB_ENGINE=sqlite` override.
+  Production settings reject SQLite. Run migrate + tests against real
+  PostgreSQL at the first opportunity.
+- No real email provider: development mail is console-printed only;
+  production SMTP variables exist but no credentials/provider are
+  provisioned. Real delivery is unverified.
+- Access tokens remain valid until expiry after logout/password
+  change (≤15 min); refresh-side revocation is immediate.
+- Throttle counts are per-process (locmem) until Redis backs the
+  cache. `UserLanguagePreference`/`UserPrivacySettings`, social
+  sign-in, MFA, email change, account deletion/export remain later
+  work. Interchange licensing still unresolved (launch-blocking,
+  unchanged).
+
+## Day 7 recommendation
+
+**Day 7 — Course/content foundation (backend):** implement the next
+roadmap slice from the Day 2 app plan / Day 3 MVP scope — `courses`
+app models (Course, CourseCategory, CourseLevel, CourseEnrollment,
+Unit, Lesson) with content versioning and Django Admin authoring,
+plus read-only catalog APIs for the Flutter client. Alternatively, if
+the owner prefers client-first, Day 7 could be the Flutter auth
+integration against [authentication_api_contract.md](authentication_api_contract.md)
+(secure token storage, single-flight refresh, login/register screens).
+Day 7 not started; awaiting owner instruction.

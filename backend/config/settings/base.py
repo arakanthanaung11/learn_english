@@ -6,6 +6,7 @@ See backend/.env.example and docs/backend_setup.md.
 """
 
 import os
+from datetime import timedelta
 from pathlib import Path
 
 import environ
@@ -47,6 +48,8 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     # Third party
     "rest_framework",
+    # Refresh-token blacklist for JWT rotation/revocation (Day 6).
+    "rest_framework_simplejwt.token_blacklist",
     "corsheaders",
     "drf_spectacular",
     # Local apps (future apps are added per Day 2 plan)
@@ -172,12 +175,15 @@ CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
 
 # ---------------------------------------------------------------------------
 # Django REST Framework
-# JWT authentication is planned (Day 2 ADR) but NOT implemented yet (Day 6);
-# SessionAuthentication only, and protected endpoints default to
-# IsAuthenticated so nothing future is anonymous by accident.
+# JWT (Bearer) is the primary API authentication (Day 6, ADR-007).
+# SessionAuthentication is retained for Django Admin-adjacent/browsable-API
+# development use; the mobile API must use Bearer tokens, never cookies.
+# Protected endpoints default to IsAuthenticated so nothing future is
+# anonymous by accident; public auth endpoints opt out explicitly.
 # ---------------------------------------------------------------------------
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
         "rest_framework.authentication.SessionAuthentication",
     ],
     "DEFAULT_PERMISSION_CLASSES": [
@@ -201,7 +207,22 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "anon": env("THROTTLE_ANON_RATE", default="60/hour"),
         "user": env("THROTTLE_USER_RATE", default="1000/hour"),
+        # Scoped auth throttles (Day 6), per client IP for anonymous
+        # endpoints. Env-configurable; see docs/authentication_module.md.
+        "auth_register": env("THROTTLE_AUTH_REGISTER_RATE", default="10/hour"),
+        "auth_login": env("THROTTLE_AUTH_LOGIN_RATE", default="10/min"),
+        "auth_refresh": env("THROTTLE_AUTH_REFRESH_RATE", default="30/min"),
+        "auth_password_reset": env(
+            "THROTTLE_AUTH_PASSWORD_RESET_RATE", default="5/hour"
+        ),
+        "auth_email_resend": env(
+            "THROTTLE_AUTH_EMAIL_RESEND_RATE", default="5/hour"
+        ),
     },
+    # No trusted proxy yet: throttle identity is REMOTE_ADDR, and
+    # X-Forwarded-For cannot be spoofed to evade auth rate limits.
+    # Revisit when Nginx/a load balancer is deployed (future day).
+    "NUM_PROXIES": 0,
     "EXCEPTION_HANDLER": "apps.core.exceptions.custom_exception_handler",
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
 }
@@ -214,11 +235,102 @@ SPECTACULAR_SETTINGS = {
     ),
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
+    "ENUM_NAME_OVERRIDES": {
+        "AppLanguageEnum": "apps.accounts.validators.APP_LANGUAGE_CHOICES",
+        "CefrLevelEnum": "apps.accounts.validators.CEFR_CHOICES",
+    },
 }
 
 # API docs (schema/Swagger/ReDoc): on in development, off in production
 # unless API_DOCS_ENABLED=True is set explicitly. See config/urls.py.
 API_DOCS_ENABLED = env.bool("API_DOCS_ENABLED", default=False)
+
+# ---------------------------------------------------------------------------
+# JWT authentication (Day 6, ADR-007 with Day 6 lifetime instruction)
+# Access 15 minutes, refresh 7 days (Day 2 ADR said ~30 days for refresh;
+# the explicit Day 6 instruction wins). Both env-configurable. Refresh
+# tokens rotate on every use and the presented token is blacklisted;
+# reuse of a rotated token revokes its whole token family (see
+# apps.accounts.services). Signing key comes from the environment only:
+# JWT_SIGNING_KEY if set, otherwise DJANGO_SECRET_KEY. Never hardcode or
+# expose either value.
+# ---------------------------------------------------------------------------
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(
+        minutes=env.int("JWT_ACCESS_TOKEN_LIFETIME_MINUTES", default=15)
+    ),
+    "REFRESH_TOKEN_LIFETIME": timedelta(
+        days=env.int("JWT_REFRESH_TOKEN_LIFETIME_DAYS", default=7)
+    ),
+    "ROTATE_REFRESH_TOKENS": True,
+    "BLACKLIST_AFTER_ROTATION": True,
+    # Login service updates last_login itself (single, explicit write).
+    "UPDATE_LAST_LOGIN": False,
+    "ALGORITHM": "HS256",
+    "SIGNING_KEY": env("JWT_SIGNING_KEY", default="") or SECRET_KEY,
+    "AUTH_HEADER_TYPES": ("Bearer",),
+    "USER_ID_FIELD": "id",
+    "USER_ID_CLAIM": "user_id",
+    "TOKEN_TYPE_CLAIM": "token_type",
+    "JTI_CLAIM": "jti",
+    # Inactive/suspended/pending accounts are rejected at authentication
+    # time even with an unexpired access token.
+    "CHECK_USER_IS_ACTIVE": True,
+    # Password change/reset revokes refresh sessions server-side; access
+    # tokens remain valid until their short expiry (documented limit).
+    "CHECK_REVOKE_TOKEN": False,
+}
+
+# ---------------------------------------------------------------------------
+# Email (Day 6): no real provider is configured yet. Development uses
+# the console backend (mail printed to the server console, NOT delivered);
+# production defaults to SMTP with credentials from the environment only.
+# Never claim real delivery works until a provider is provisioned.
+# ---------------------------------------------------------------------------
+EMAIL_BACKEND = env(
+    "EMAIL_BACKEND",
+    default="django.core.mail.backends.console.EmailBackend",
+)
+EMAIL_HOST = env("EMAIL_HOST", default="localhost")
+EMAIL_PORT = env.int("EMAIL_PORT", default=587)
+EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
+EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
+EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=True)
+EMAIL_USE_SSL = env.bool("EMAIL_USE_SSL", default=False)
+EMAIL_TIMEOUT = env.int("EMAIL_TIMEOUT_SECONDS", default=10)
+DEFAULT_FROM_EMAIL = env(
+    "DEFAULT_FROM_EMAIL", default="no-reply@example.com"
+)
+
+# Frontend deep-link templates for auth emails. Must contain {uid} and
+# {token} placeholders; the app/web frontend owns these routes.
+FRONTEND_PASSWORD_RESET_URL = env(
+    "FRONTEND_PASSWORD_RESET_URL",
+    default="http://localhost:3000/reset-password?uid={uid}&token={token}",
+)
+FRONTEND_EMAIL_VERIFY_URL = env(
+    "FRONTEND_EMAIL_VERIFY_URL",
+    default="http://localhost:3000/verify-email?uid={uid}&token={token}",
+)
+# Password-reset token lifetime (Django PasswordResetTokenGenerator).
+PASSWORD_RESET_TIMEOUT = env.int(
+    "PASSWORD_RESET_TIMEOUT_HOURS", default=24
+) * 3600
+# Email-verification token lifetime (signed token, see accounts services).
+EMAIL_VERIFICATION_TIMEOUT_HOURS = env.int(
+    "EMAIL_VERIFICATION_TIMEOUT_HOURS", default=48
+)
+
+# ---------------------------------------------------------------------------
+# Cache — locmem for now. DRF throttling counts live here, so with
+# multiple API workers the effective limit is per-process until Redis
+# (Day 2 design, future day) backs the cache.
+# ---------------------------------------------------------------------------
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+    }
+}
 
 # ---------------------------------------------------------------------------
 # Logging — console, consistent format. Never log passwords, tokens,

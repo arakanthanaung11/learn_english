@@ -5,7 +5,14 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.utils.translation import gettext_lazy as _
 
-from .models import User, UserDevice, UserProfile, UserRole, UserSettings
+from .models import (
+    User,
+    UserDevice,
+    UserProfile,
+    UserRole,
+    UserSession,
+    UserSettings,
+)
 
 
 class UserRoleInline(admin.TabularInline):
@@ -97,3 +104,23 @@ class UserDeviceAdmin(admin.ModelAdmin):
     @admin.display(description="Push token")
     def token_status(self, obj):
         return "set" if obj.push_notification_token else "—"
+
+
+@admin.register(UserSession)
+class UserSessionAdmin(admin.ModelAdmin):
+    """Refresh sessions: jti/family only — raw tokens are never stored."""
+
+    list_display = [
+        "user", "token_family_id", "issued_at", "expires_at",
+        "rotated_at", "revoked_at", "revoke_reason",
+    ]
+    list_filter = ["revoke_reason"]
+    search_fields = ["user__email", "refresh_token_jti", "token_family_id"]
+    readonly_fields = [
+        "id", "user", "device", "refresh_token_jti", "token_family_id",
+        "issued_at", "expires_at", "last_used_at", "rotated_at",
+        "ip_address", "user_agent", "created_at", "updated_at",
+    ]
+
+    def has_add_permission(self, request):
+        return False

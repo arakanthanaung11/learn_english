@@ -10,7 +10,8 @@ class IsActiveAccount(BasePermission):
 
     Suspended/inactive/pending-verification users are blocked from
     protected endpoints server-side, whatever credential they present.
-    Day 6 JWT issuance must apply the same rule at login/refresh.
+    Day 6 JWT login/refresh apply the same rule, and
+    JWTAuthentication rejects inactive users at authentication time.
     """
 
     message = "This account is not active."
@@ -62,3 +63,23 @@ class IsTeacherOrAdmin(BasePermission):
             role__in=[UserRole.Role.TEACHER, UserRole.Role.ADMIN],
             revoked_at__isnull=True,
         ).exists()
+
+
+class IsEmailVerified(BasePermission):
+    """Authenticated, active, and email-verified (FR-004).
+
+    For future sensitive actions (purchases, recovery changes). Not
+    applied to Day 6 endpoints: verification does not gate login or
+    basic account use under current owner policy (TBD).
+    """
+
+    message = "Email verification is required for this action."
+
+    def has_permission(self, request, view):
+        user = request.user
+        return bool(
+            user
+            and user.is_authenticated
+            and user.is_account_active
+            and user.email_verified_at is not None
+        )

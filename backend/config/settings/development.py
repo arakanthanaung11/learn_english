@@ -32,6 +32,14 @@ ALLOWED_HOSTS = env.list(
 
 API_DOCS_ENABLED = env.bool("API_DOCS_ENABLED", default=True)
 
+# Development email: console backend — verification/reset mail is printed
+# to the runserver console, never actually delivered. Set EMAIL_BACKEND
+# in .env only if you deliberately wire a real provider locally.
+EMAIL_BACKEND = env(
+    "EMAIL_BACKEND",
+    default="django.core.mail.backends.console.EmailBackend",
+)
+
 # Development-only: allow the local web origins from the environment.
 # CORS_ALLOW_ALL_ORIGINS stays False unless explicitly enabled locally;
 # production settings reject wildcard CORS outright.

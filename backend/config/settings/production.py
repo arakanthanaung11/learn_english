@@ -48,6 +48,15 @@ CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
 # API documentation is off in production unless explicitly enabled.
 API_DOCS_ENABLED = env.bool("API_DOCS_ENABLED", default=False)
 
+# Production email: SMTP via environment (EMAIL_HOST, EMAIL_PORT,
+# EMAIL_HOST_USER, EMAIL_HOST_PASSWORD, EMAIL_USE_TLS). No provider is
+# provisioned yet — deployment must supply real values before launch;
+# the console backend must never be used in production.
+EMAIL_BACKEND = env(
+    "EMAIL_BACKEND",
+    default="django.core.mail.backends.smtp.EmailBackend",
+)
+
 # HTTPS / secure cookies / headers (TLS terminates at Nginx in the
 # Day 2 deployment design; Django trusts the forwarded proto header).
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

@@ -1,8 +1,9 @@
 """Accounts models (Day 3 Domain A subset implemented on Day 5).
 
-Implemented today: User, UserRole, UserProfile, UserSettings, UserDevice.
-Pending (Day 6/later, designed in Day 3): UserSession,
-UserLanguagePreference, UserPrivacySettings, Language, MediaAsset.
+Implemented: User, UserRole, UserProfile, UserSettings, UserDevice
+(Day 5), UserSession (Day 6).
+Pending (later, designed in Day 3): UserLanguagePreference,
+UserPrivacySettings, Language, MediaAsset.
 Until Language/MediaAsset exist, language fields store codes and the
 avatar stores an object-storage key/URL reference — never media blobs.
 """
@@ -317,3 +318,67 @@ class UserDevice(TimeStampedModel):
 
     def __str__(self):
         return f"{self.user.email} · {self.platform} · {self.device_id}"
+
+
+class UserSession(TimeStampedModel):
+    """Refresh-token session tracking (Day 3 spec, implemented Day 6).
+
+    One row per issued refresh token, identified by its ``jti`` claim.
+    The raw refresh token is NEVER stored. ``token_family_id`` groups a
+    login session across rotations: presenting an already-rotated or
+    revoked token is treated as reuse (possible theft) and revokes the
+    whole family. IP/user-agent are minimized, retention-limited
+    security metadata (Day 3).
+    """
+
+    class RevokeReason(models.TextChoices):
+        LOGOUT = "logout", _("Logout")
+        PASSWORD_CHANGE = "password_change", _("Password change")
+        PASSWORD_RESET = "password_reset", _("Password reset")
+        REUSE_DETECTED = "reuse_detected", _("Refresh-token reuse detected")
+        ADMIN = "admin", _("Admin action")
+        EXPIRED = "expired", _("Expired")
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="sessions",
+    )
+    device = models.ForeignKey(
+        UserDevice,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="sessions",
+        help_text=_("Device that created the session, if known."),
+    )
+    refresh_token_jti = models.UUIDField(unique=True, db_index=True)
+    token_family_id = models.UUIDField(db_index=True)
+    issued_at = models.DateTimeField(default=timezone.now)
+    expires_at = models.DateTimeField(db_index=True)
+    last_used_at = models.DateTimeField(null=True, blank=True)
+    rotated_at = models.DateTimeField(null=True, blank=True)
+    revoked_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    revoke_reason = models.CharField(
+        max_length=32, choices=RevokeReason.choices, blank=True
+    )
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+    user_agent = models.CharField(max_length=255, blank=True)
+
+    class Meta:
+        ordering = ["-issued_at"]
+        indexes = [
+            models.Index(fields=["user", "revoked_at"]),
+            models.Index(fields=["token_family_id", "revoked_at"]),
+        ]
+
+    def __str__(self):
+        return f"Session {self.refresh_token_jti} for {self.user.email}"
+
+    @property
+    def is_usable(self):
+        return (
+            self.rotated_at is None
+            and self.revoked_at is None
+            and self.expires_at > timezone.now()
+        )
