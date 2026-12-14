@@ -32,8 +32,8 @@ or configuration were changed.
 | `docs/PRD.md` | **Added.** Draft PRD v0.1: problem statement, vision, goals/non-goals, 3 personas, MVP scope (in/out + content target), functional requirements FR-01…FR-09, non-functional requirements, assumptions A1…A6 with validation methods, risks R1…R9 with mitigations, open questions Q1…Q6, success metrics, acceptance criteria. |
 | `PROJECT_STATUS.md` | **Added** (this file). Current state, files changed, checks run, offline review notes, known limitations, blockers, next-day task. |
 
-Nothing was committed or pushed; both files are uncommitted in the local
-working tree pending owner review.
+Committed and pushed to `main` on 2026-12-14 at the owner's request
+(commit `384600d`); this status note was corrected in a follow-up commit.
 
 ### Checks executed
 
@@ -87,7 +87,8 @@ scope, assumptions, risks, FR-01, FR-09, A1, R1, Q1.
 - App identity debt (package `learn_english1`, `com.example.*` application
   ID, debug signing for release) is recorded as risk R7, not fixed here —
   out of scope for this task.
-- Deliverable is local/uncommitted; it is not yet on GitHub.
+- Deliverable is on GitHub (`main`), but the PRD itself is still a draft
+  pending owner review.
 
 ### Blockers
 
