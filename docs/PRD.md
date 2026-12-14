@@ -2,210 +2,440 @@
 
 | Field | Value |
 |---|---|
-| Status | Draft v0.1 — for owner review |
+| Status | v1.0 — Day 1 PRD, for owner review (supersedes Draft v0.1; see §1) |
 | Date | 2026-12-14 |
 | Repository | `arakanthanaung11/learn_english` |
-| Baseline inspected | `main` @ `21b2fe5` ("hh"), clean working tree before this change |
-| Platform focus | Android first (Flutter codebase) |
-| Scope of this document | PRD, MVP scope, personas, assumptions, risks only. No app code is changed by this task. |
+| Baseline inspected | `main` @ `31ce6a3`, clean working tree before this change |
+| Platforms | Flutter app for Android and iOS; premium Material 3 UI |
+| Backend | Django REST Framework + PostgreSQL; Django Admin as CMS |
+| Development backend | `127.0.0.1:8000` (local development only; production hosting TBD) |
+| Priorities | 1) Content quality 2) Learning effectiveness 3) Retention |
+| Scope of this document | Product requirements, phased scope, business rules, assumptions, risks, decisions, metrics, acceptance criteria. No app code is changed by this task. |
 
-> **How to read this document:** Anything marked **Assumption** is a working
-> hypothesis, not a validated fact. Each assumption in §8 has a validation
-> method. Decisions the owner still needs to make are collected in §10.
+> **How to read this document:** The owner's Day 1 specification
+> **supersedes Draft v0.1 wherever the two conflict** (§1 records every
+> material change and why). Anything marked **Assumption** or **TBD** is a
+> working hypothesis, not a validated fact. All prices are **TBD /
+> assumptions only**; no price stated anywhere in the Day 1 document set is a
+> committed price. Detailed requirements live in the companion documents —
+> this PRD summarises and links rather than duplicating them.
+
+### Companion documents
+
+| Document | Contents |
+|---|---|
+| [product_vision.md](product_vision.md) | Vision, mission, segments, principles, differentiators, roadmap |
+| [SRS.md](SRS.md) | Software/functional requirements and system behaviour |
+| [feature_list.md](feature_list.md) | Feature catalogue by category, level, and tier |
+| [application_pages.md](application_pages.md) | Page/screen inventory, incl. HomeScreen |
+| [learning_system.md](learning_system.md) | Pedagogy, placement, gamification, spaced review, feedback |
+| [monetization.md](monetization.md) | Free / Premium / One-Time Purchase tiers, AdMob rules, entitlements |
+| [technical_requirements.md](technical_requirements.md) | Architecture, stack, environments, non-functional requirements |
+| [CEFR_CURRICULUM_MAP.md](CEFR_CURRICULUM_MAP.md) | Pre-A1 foundation + A1–C2 outcomes and exit criteria |
 
 ---
 
-## 1. Problem statement
+## 1. Document control, version history, and supersession
 
-Beginner English learners who speak Burmese often have study material that is
-either (a) entirely in English, so explanations are hard to follow at beginner
-level, (b) scattered across PDFs, videos, and social-media posts with no
-progress tracking, or (c) dependent on a constant internet connection and/or a
-paid account. *(Assumption A1 — to be validated with target users.)*
+### 1.1 Version history
 
-There is currently no product in this repository that addresses this: as of the
-baseline commit, `lib/` contains only the default Flutter counter demo
-(`lib/main.dart`, title "Flutter Demo"), and no English-learning feature
-exists yet.
+| Version | Date | Baseline | Summary |
+|---|---|---|---|
+| Draft v0.1 | 2026-12-14 | `main` @ `21b2fe5` | Offline-first, no-account, no-ads, Android-first app for Burmese-speaking beginners; 10-lesson MVP; bundled content. |
+| **v1.0 (Day 1)** | 2026-12-14 | `main` @ `31ce6a3` | **This document.** International, account-based, monetized English-learning platform: Flutter Android + iOS, Django REST Framework + PostgreSQL backend, Django Admin CMS, premium Material 3 UI, gamification, CEFR A1–C2 across 15 categories, AdMob + Premium subscriptions + One-Time Purchase packs. |
 
-## 2. Product vision
+### 1.2 Supersession record — what changed and why
 
-A simple, offline-first Android app that helps Burmese-speaking beginners learn
-practical English in short daily sessions: small lessons with Burmese
-explanations, listen-and-repeat audio, quick quizzes, and visible progress —
-usable without an account and without continuous internet.
+The Day 1 specification is an owner-directed expansion of ambition from a
+single-segment offline MVP to a complete commercial learning platform. Where
+v0.1 and v1.0 conflict, **v1.0 governs**; v0.1 text must not be used to
+constrain Day 1 design, scope, or estimates.
+
+| # | Topic | Draft v0.1 (superseded) | v1.0 Day 1 (governing) | Why it changed |
+|---|---|---|---|---|
+| S1 | Audience | Burmese-speaking beginners only | International users; 7 segments (§4), Burmese beginners retained as one early segment | Owner Day 1 spec: international product |
+| S2 | Platforms | Android first; iOS release out of scope | Android **and** iOS from Phase 1 | Owner Day 1 spec: Flutter Android + iOS |
+| S3 | Accounts | No account, no sign-up, on-device progress only | User accounts with server-side progress and entitlements | Cross-device progress, subscriptions, and personalisation require identity |
+| S4 | Connectivity / backend | Offline-first, bundled content, no server | Django REST Framework + PostgreSQL backend; content served/managed server-side via Django Admin CMS; dev backend `127.0.0.1:8000` | Catalogue scale (15 categories, A1–C2), accounts, and monetization require a backend/CMS |
+| S5 | Monetization | No payments, subscriptions, or ads | AdMob ads (permitted surfaces only), Premium subscriptions, One-Time Purchase packs | Sustainable funding for content production |
+| S6 | Advertising | No ads anywhere | Ads permitted on defined surfaces, but **HomeScreen must never display advertisements** (BR-ADS-01, §7) | Monetization with a hard trust boundary |
+| S7 | Curriculum scope | Pre-A1/early-A1, 10 lessons | CEFR A1–C2 catalogue across 15 categories (§5), phased (§9); Pre-A1 retained as foundation/onboarding track into A1, not marketed as a separate CEFR level | Complete learner journey in one product |
+| S8 | Exam preparation | Explicit non-goal (no IELTS/TOEFL) | Categories 12–13: IELTS Preparation, TOEFL Preparation | Exam candidates are a named segment with willingness to pay |
+| S9 | Gamification | Out of scope (no streaks/gamification) | XP, streaks, levels, achievements as core retention system | Retention is a top-3 priority |
+| S10 | Content operations | Bundled data files; CMS a post-MVP question | Django Admin CMS from Phase 1 for authoring/review/publishing | Content quality (priority 1) needs an editorial workflow |
+| S11 | UI ambition | Simple lesson list; platform-default theming | Premium Material 3 UI as a differentiator | Premium positioning vs. ad-heavy competitors |
+| S12 | Teachers | Secondary persona, no MVP implication | Named segment; assignment/progress in Phase 2, classroom tools Phase 3 | Teacher segment in Day 1 spec |
+
+### 1.3 Material retained from v0.1 (adapted, still valid)
+
+- **Burmese beginner persona** — retained as an early segment within
+  Absolute Beginners / International Users (§4; full treatment in
+  [product_vision.md](product_vision.md) §5.1/§5.7), including first-language
+  support and low-end-device/limited-data considerations.
+- **Content-rights risk (old R1)** — retained and strengthened as R1 (§12):
+  original or properly licensed content only, now also covering exam and
+  media content.
+- **Dependency risk (old R2/R3)** — retained as R2/R3 (§12): `pubspec.yaml`
+  still declares 13 third-party packages, none imported by the current
+  counter-demo `lib/main.dart`, some unpinned.
+- **App-identity debt (old R7)** — retained as R7 (§12): package name
+  `learn_english1`, template application ID/labels, debug release signing.
+- **CEFR outcome mapping** — [CEFR_CURRICULUM_MAP.md](CEFR_CURRICULUM_MAP.md)
+  remains the curriculum authority (Pre-A1–C2 outcomes); v1.0 changes only
+  how Pre-A1 is positioned (§5.2).
+- **Short lessons, immediate-feedback quizzes, visible progress, mastery
+  threshold concept** — retained inside the learning system
+  ([learning_system.md](learning_system.md)).
+
+### 1.4 Current repository state (baseline `31ce6a3`)
+
+- `lib/main.dart` is the default Flutter counter demo; no learning feature,
+  account, backend client, or monetization code exists yet.
+- `pubspec.yaml` package name is `learn_english1` with 13 unused third-party
+  dependencies (see R2/R3).
+- No Django backend, PostgreSQL schema, or CMS exists in this repo yet; the
+  backend is to be built per [technical_requirements.md](technical_requirements.md).
+- Therefore Phase 1 (§9) is a build-from-scratch programme, not an
+  enhancement of existing features. Estimates must not assume reusable app code.
+
+## 2. Executive summary
+
+Learn English v1.0 is a premium, CEFR-aligned English-learning platform for
+international users: a Flutter Android/iOS app (Material 3) backed by Django
+REST Framework, PostgreSQL, and a Django Admin CMS. Learners create an
+account, take a placement diagnostic, set a goal, and follow a structured
+path across **15 categories** and **CEFR A1–C2** (Pre-A1 as a foundation
+track into A1), with short lessons, audio, exercises, spaced review, and
+gamification designed for measurable learning gain.
+
+The business model has three tiers — **Free** (ad-supported on permitted
+surfaces), **Premium** (subscription), and **One-Time Purchase packs** — with
+one absolute rule: **the HomeScreen never displays advertisements**
+(BR-ADS-01). Priorities are content quality, learning effectiveness, and
+retention, in that order; monetization must fund, not undermine, those
+priorities. Delivery is phased: Phase 1 proves the core learning loop and
+monetization plumbing, Phase 2 completes catalogue depth (incl. IELTS/TOEFL),
+Phase 3 adds advanced and teacher/classroom scale (§9).
 
 ## 3. Goals and non-goals
 
-### 3.1 Goals (MVP)
+### 3.1 Goals
 
-1. A first-time user can open the app and start a first lesson in under
-   1 minute, with no sign-up.
-2. Lessons work fully offline once the app is installed (bundled content).
-3. Every lesson ends with a short quiz so the learner gets immediate feedback.
-4. Progress (completed lessons, quiz scores) is saved on-device and visible
-   on the home screen.
-5. Content is explained in Burmese, with English as the learning target.
-
-### 3.2 Non-goals (explicitly out of MVP)
-
-- User accounts, login, cloud sync, or multi-device progress
-- Payments, subscriptions, or ads
-- Live classes, chat, social/community features
-- AI conversation partner or speech-recognition scoring
-- Certificates or formal exam preparation (IELTS/TOEFL)
-- Teacher/admin content-management dashboard
-- Push-notification campaigns or background sync jobs
-- iOS release (codebase stays cross-platform; release focus is Android)
-
-## 4. Personas
-
-Personas are **drafts based on assumptions**, to be validated or replaced after
-talking to real users (see A1, A2 in §8).
-
-### 4.1 Persona 1 — "Ma Thiri", beginner self-learner (primary)
-
-- **Profile:** 16–25, student or recent school-leaver in Myanmar; Burmese is
-  her first language; English level roughly A1 (basic words and sentences).
-- **Device/context:** Low-to-mid-range Android phone; mobile data is limited or
-  intermittent; studies in 10–20 minute gaps.
-- **Goals:** Understand and speak everyday English (introductions, shopping,
-  directions, school/work basics); feel measurable progress.
-- **Frustrations:** Materials explained only in English; apps that require
-  sign-up, payment, or constant internet; lessons that are too long.
-- **Success for her:** Finishes a lesson in one sitting, hears correct
-  pronunciation, scores well on the quiz, and comes back the next day.
-
-### 4.2 Persona 2 — "Ko Aung", busy working learner (primary)
-
-- **Profile:** 25–40, employed (shop, office, services, or preparing to work
-  abroad); English level A1–A2; limited free time.
-- **Device/context:** Android phone; studies early morning or at night;
-  prefers practical phrases over grammar theory.
-- **Goals:** Workplace and travel English; confidence speaking to foreigners
-  or customers.
-- **Frustrations:** No time for classes; forgetting vocabulary; not knowing
-  what to study next.
-- **Success for him:** The app always shows the next lesson; a 5-minute review
-  session fits his day; progress is not lost when he closes the app.
-
-### 4.3 Persona 3 — Teacher / content curator (secondary, post-MVP)
-
-- **Profile:** English teacher or the project owner preparing lesson content.
-- **Goals:** Add or correct lessons, vocabulary, and quiz questions without
-  rewriting app code.
-- **MVP implication:** None for the app UI. For MVP, content ships as bundled
-  data files in the repo; a curation tool is a post-MVP decision (§10, Q3).
-
-## 5. MVP scope
-
-### 5.1 In scope
-
-| # | Feature | Notes |
+| ID | Goal | Measured by (§14) |
 |---|---|---|
-| F1 | First-run level pick | One screen: Beginner / Elementary. Stored on-device. No account. |
-| F2 | Home / lesson list | Lessons grouped by unit; shows completed ✓ and quiz score per lesson; "continue" shortcut to next unfinished lesson. |
-| F3 | Lesson screen | Short dialogue or phrase set; each item shows English text, Burmese meaning, and a play-audio button. |
-| F4 | Vocabulary list per lesson | Word, Burmese meaning, example sentence. |
-| F5 | End-of-lesson quiz | 5 multiple-choice questions; immediate right/wrong feedback; final score. |
-| F6 | Local progress | Completed lessons + best quiz score persisted on-device; survives app restart. |
-| F7 | Review list | Words/phrases from completed lessons in one scrollable list. |
-| F8 | Offline bundled content | All MVP lessons, text, and audio packaged with the app; no network needed after install. |
-| F9 | Basic settings | Text size (normal/large) and reset-progress with confirmation. |
+| G1 | A new user can register, complete placement, and finish a first lesson in their first session. | Activation |
+| G2 | Learners make measurable progress against CEFR outcomes, not just XP. | Learning gain, lesson completion |
+| G3 | Learners return habitually: daily goals, streaks, spaced review, visible path. | D1/D7/D30 retention, review adherence |
+| G4 | Content is original/licensed, CEFR-tagged, and editorially reviewed before publishing. | Content-quality metrics, R1 controls |
+| G5 | Premium Material 3 experience on Android and iOS, reliable on varied devices/networks. | Crash-free rate, store ratings (TBD targets) |
+| G6 | Sustainable revenue from Premium, One-Time Purchase packs, and permitted-surface AdMob ads — with zero HomeScreen ads. | Conversion, revenue quality, BR-ADS-01 audits |
+| G7 | Teachers/content team can author, review, and publish via Django Admin without app releases. | Publishing lead time, % content CMS-managed |
 
-### 5.2 MVP content target (proposed, owner to confirm — Q2)
+### 3.2 Non-goals (all phases unless a later PRD version adds them)
 
-- 2 units × 5 lessons = **10 lessons** (e.g. greetings, introductions,
-  numbers/time, family, daily routine, shopping, directions, food, work,
-  travel basics)
-- Per lesson: 8–12 phrases, 10–15 vocabulary items, 5 quiz questions
-- Audio for every phrase and vocabulary item
-
-### 5.3 Out of scope
-
-Everything in §3.2, plus: search, favorites/bookmarks, streaks/gamification,
-dark-mode theming beyond platform default, and localization of the UI into
-languages other than Burmese/English.
-
-## 6. Functional requirements
-
-| ID | Requirement | Acceptance check |
+| ID | Non-goal | Rationale |
 |---|---|---|
-| FR-01 | On first launch, show level pick (F1); on later launches go straight to home. | Fresh install → level screen; relaunch → home. |
-| FR-02 | Home lists all MVP lessons grouped by unit, in order. | All 10 lessons visible; order matches content files. |
-| FR-03 | Tapping a lesson opens its phrases with Burmese meanings (F3). | Every phrase shows English + Burmese text. |
-| FR-04 | Tapping play on a phrase/vocabulary item plays its audio; tapping another item stops the previous one. | Audio plays offline; no overlapping playback. |
-| FR-05 | Each lesson has a 5-question multiple-choice quiz with immediate feedback and a final score (F5). | Answering shows correct/incorrect; score = correct/5. |
-| FR-06 | Completing a quiz marks the lesson complete and stores the best score (F6). | Kill and relaunch app → completion and score remain. |
-| FR-07 | Review list aggregates vocabulary from completed lessons only (F7). | Before any completion it is empty with a helpful message. |
-| FR-08 | All MVP content works with the device in airplane mode (F8). | Full lesson + quiz completed offline. |
-| FR-09 | Settings allow text-size change and progress reset with confirmation (F9). | Reset clears completion/scores after confirmation only. |
+| NG1 | Live 1-to-1 classes / tutoring marketplace | Different business; content platform first |
+| NG2 | Guaranteeing CEFR certification or IELTS/TOEFL scores/bands | Dishonest and non-compliant claim (vision PP-07) |
+| NG3 | Reproducing copyrighted course, exam, dictionary, news, or media content | Legal risk R1; original/licensed only |
+| NG4 | Advertisements on the HomeScreen, for any tier, in any release | BR-ADS-01 trust rule |
+| NG5 | Open social network / public user-generated content feeds | Moderation and child-safety burden (R12) |
+| NG6 | Desktop/web learner apps in Phase 1–2 | Mobile-first; revisit in Phase 3 (§10) |
+| NG7 | Offline-first as the primary architecture (v0.1 position) | Superseded (S4); any offline caching is a scoped feature, not the architecture |
 
-## 7. Non-functional requirements
+## 4. Target users (summary)
 
-- **Offline-first:** No MVP feature requires network, account, or server.
-- **Low-end friendly:** Smooth scrolling and lesson load on a 2–3 GB RAM
-  Android device; keep bundled content size reasonable (compress audio).
-- **Privacy:** No personal data collected in MVP; no analytics SDK until the
-  owner decides otherwise (Q5).
-- **Accessibility:** Touch targets ≥ 48dp; text scales with the F9 setting;
-  Burmese text must render correctly (font check on real devices — R6).
-- **Maintainability:** Lesson content lives in structured data files
-  (e.g. JSON/assets), not hard-coded in widgets, so Persona 3 can edit
-  content without touching UI code.
+Full segment definitions — needs, goals, pain points, success — are in
+[product_vision.md](product_vision.md) §5. Summary:
 
-## 8. Assumptions
-
-| ID | Assumption | Why we believe it | How to validate | If false |
+| # | Segment | CEFR focus | Primary categories | Tier expectation (assumption) |
 |---|---|---|---|---|
-| A1 | Target users are Burmese-speaking beginners (A1–A2) on Android. | Repo name/owner context; Burmese explanations are the differentiator. | Interview/survey 5–10 potential users. | Rework personas, content level, and language of explanations. |
-| A2 | Short (5–15 min), offline, no-account sessions fit users' lives. | Limited/intermittent connectivity is common for the audience. | User interviews; test MVP with airplane mode on low-end device. | Add accounts/sync or longer lesson formats. |
-| A3 | The owner can supply or create lesson content + audio with clear usage rights. | A related repo (`learn-interchange`) suggests course material exists. | Owner confirms content source and rights (Q2). | Content must be authored from scratch; timeline grows. |
-| A4 | One state-management approach is enough; the app does not need both `get` and `provider`. | Both are in `pubspec.yaml` but neither is used in code yet. | Owner picks one before feature work (Q4). | Extra dependency weight and confusion for contributors. |
-| A5 | Bundled content (vs. server-delivered) is acceptable for MVP size. | 10 lessons with compressed audio is a manageable app size. | Estimate asset size once content exists. | Need a content-delivery/update mechanism sooner. |
-| A6 | Android-first release is acceptable; iOS can wait. | Audience device assumption (A1). | Confirm with owner/users. | Add iOS build/signing work to MVP. |
+| 1 | Absolute Beginners (incl. Burmese beginner segment) | Pre-A1 track → A1 | 1, 2, 3, 6, 10 | Free first; Premium later |
+| 2 | General English Learners | A1–B1 | 1–8, 14 | Free → Premium |
+| 3 | Intermediate and Advanced Learners | B2–C2 | 4, 5, 7, 8, 11, 14, 15 | Premium |
+| 4 | IELTS / TOEFL Candidates | B1–C1 | 12, 13 (+ 4, 5, 7, 8) | Premium and/or One-Time Purchase exam pack |
+| 5 | Teachers | All (assigning) | All 15 | TBD (teacher offering, Phase 2–3) |
+| 6 | Professionals | A2–C1 | 9 (+ 1, 5, 8) | Premium / business pack |
+| 7 | International Users | All | All 15 | Mixed; regional pricing TBD |
 
-## 9. Risks
+## 5. Product overview
 
-| ID | Risk | Likelihood | Impact | Mitigation |
-|---|---|---|---|---|
-| R1 | **Content rights:** Lesson text/audio copied from a published course (e.g. Interchange) without permission. | Medium | High | Confirm source and rights before shipping any content (Q2); author original material or use licensed/open material. |
-| R2 | **Unused dependencies:** `pubspec.yaml` lists 13 packages (audioplayers, get, provider, dio, cached_network_image, workmanager, permission_handler, flutter_secure_storage, etc.) and none are imported in `lib/` yet — bloat, version conflicts, slower builds. | High (already present) | Medium | Remove or pin dependencies as features land; keep only what MVP uses (audio playback, local storage). |
-| R3 | **Unpinned versions:** `cached_network_image` and `permission_handler` have no version; `flutter_secure_storage: any`. Future resolves may break the build. | Medium | Medium | Pin versions when each package is actually adopted; commit `pubspec.lock` (already present). |
-| R4 | **Scope creep:** Adding accounts, AI chat, payments, etc. before the core lesson loop works. | Medium | High | This PRD's non-goals (§3.2); any addition needs an explicit scope change. |
-| R5 | **Content production bottleneck:** Writing 10 lessons + recording/licensing audio takes longer than coding the app. | High | High | Start content work in parallel with the app shell; consider text-to-speech audio for MVP if rights/quality allow. |
-| R6 | **Burmese rendering:** Font/line-breaking issues for Burmese text on some devices. | Medium | Medium | Test on real low-end devices early; bundle a Burmese-capable font if needed. |
-| R7 | **App identity/signing debt:** Package name is `learn_english1`, application ID is `com.example.learn_english1`, release signing uses debug keys, app label/title are template defaults. | High (already present) | Medium | Decide final name/ID and signing before any public release; changing ID later means a different app for users. |
-| R8 | **Retention:** Learners try one lesson and don't return. | Medium | High | Visible progress + "continue" shortcut in MVP; validate with testers before adding gamification. |
-| R9 | **Single-maintainer bus factor:** Only the owner can build/release today. | Medium | Medium | Document build/release steps in the repo; keep `PROJECT_STATUS.md` current. |
+### 5.1 The 15 categories
 
-## 10. Open questions / decisions needed
+Exactly these categories structure the catalogue, navigation, content
+tagging, and packs. Renaming/merging/splitting a category requires a PRD
+change, because content, entitlements, and analytics key off this list.
+
+| # | Category | # | Category |
+|---|---|---|---|
+| 1 | Everyday Communication | 9 | Business & Professional English |
+| 2 | Vocabulary Builder | 10 | Travel & Survival English |
+| 3 | Grammar Foundations | 11 | Academic English |
+| 4 | Listening Comprehension | 12 | IELTS Preparation |
+| 5 | Speaking Fluency | 13 | TOEFL Preparation |
+| 6 | Pronunciation Lab | 14 | Idioms, Phrasal Verbs & Natural Expressions |
+| 7 | Reading Comprehension | 15 | Culture, News & Media English |
+| 8 | Writing Workshop | | |
+
+### 5.2 CEFR levels and the Pre-A1 decision
+
+- Marketed levels: **A1, A2, B1, B2, C1, C2**, aligned to outcomes in
+  [CEFR_CURRICULUM_MAP.md](CEFR_CURRICULUM_MAP.md). App levels are course
+  stages aligned to CEFR descriptors, not certified CEFR results.
+- **Pre-A1 is retained as a foundation/onboarding track feeding into A1.**
+  It is not marketed as a separate CEFR level and is not a purchasable level.
+- Every lesson/exercise is tagged with category + level + CEFR outcome ID(s)
+  so coverage and learning gain can be audited.
+
+### 5.3 Platform and stack summary
+
+| Layer | Day 1 decision |
+|---|---|
+| Mobile app | Flutter, Android + iOS, premium Material 3 UI |
+| Backend API | Django REST Framework |
+| Database | PostgreSQL |
+| Content CMS | Django Admin (authoring, review, publishing workflow) |
+| Development backend | `127.0.0.1:8000` (local only; production hosting TBD, Q8) |
+| Advertising | AdMob, permitted surfaces only, never HomeScreen (BR-ADS-01) |
+| Purchases | Platform in-app purchase for Premium subscriptions and One-Time Purchase packs (store mechanics in [monetization.md](monetization.md)) |
+
+Architecture, environments, security, and non-functional requirements:
+[technical_requirements.md](technical_requirements.md) and [SRS.md](SRS.md).
+
+## 6. Core features (summary)
+
+Authoritative catalogue: [feature_list.md](feature_list.md). Behavioural
+detail: [SRS.md](SRS.md), [learning_system.md](learning_system.md),
+[application_pages.md](application_pages.md). Summary of the core loop:
+
+| ID | Feature area | Summary | Phase |
+|---|---|---|---|
+| F-01 | Accounts & profile | Register/sign in, profile, goal + first-language selection, cross-device progress/entitlements | 1 |
+| F-02 | Placement & path | Diagnostic recommending CEFR stage/path; learner can override | 1 |
+| F-03 | HomeScreen | Daily goal, continue learning, streak/XP, category entry points; **no ads ever** (§7) | 1 |
+| F-04 | Lessons & exercises | Short single-outcome lessons, audio, varied exercise types, immediate feedback with explanations | 1 |
+| F-05 | Vocabulary & spaced review | Vocabulary Builder + review queue driven by errors and intervals | 1 (basic), 2 (mature) |
+| F-06 | Gamification | XP, streaks, levels, achievements tied to completion/mastery/review | 1 (core), 2–3 (leagues/social) |
+| F-07 | Listening / Speaking / Pronunciation | Listening Comprehension, Speaking Fluency, Pronunciation Lab with recording/feedback depth by phase | 1–2 |
+| F-08 | Reading / Writing | Reading Comprehension, Writing Workshop with rubric-based feedback by phase | 1–2 |
+| F-09 | Exam preparation | IELTS Preparation and TOEFL Preparation: format practice, timed tasks, criteria guidance; original content only | 2 (foundations may start Phase 1) |
+| F-10 | Progress & learning gain | CEFR-stage progress, outcome mastery, level re-checks, history | 1 |
+| F-11 | Monetization | Free/Premium/One-Time Purchase entitlements, paywalls, restore purchases, AdMob on permitted surfaces | 1 |
+| F-12 | Content CMS | Django Admin authoring/review/publish workflow with CEFR/category tagging | 1 |
+| F-13 | Notifications | Opt-in reminders for goals/review; frequency-capped, no dark patterns | 1–2 |
+| F-14 | Teacher tools | Assignment and learner-progress views; classroom management later | 2–3 |
+| F-15 | Settings, privacy, support | Account/data controls, consent, help, legal pages | 1 |
+
+## 7. HomeScreen and the no-ads rule
+
+The canonical page name is **HomeScreen** (inventory:
+[application_pages.md](application_pages.md)). It is the signed-in landing
+surface: greeting/goal, today's progress, continue-learning, streak/XP,
+review due, and entry points to the 15 categories and the learner's path.
+
+> **BR-ADS-01 (business rule, non-negotiable): The HomeScreen must NEVER
+> display advertisements.** This applies to every user tier (including Free),
+> every ad format (banner, interstitial, rewarded, native, sponsored content),
+> every platform (Android and iOS), and every release. No experiment,
+> remote-config flag, or monetization change may override BR-ADS-01 without
+> a PRD version change approved by the owner. Sponsored/paid placements that
+> function as advertising count as advertisements for this rule.
+
+Supporting rules (detail in [monetization.md](monetization.md)):
+
+| ID | Rule |
+|---|---|
+| BR-ADS-02 | Ads may appear only on surfaces explicitly listed as permitted in [monetization.md](monetization.md); unlisted surfaces are ad-free by default. |
+| BR-ADS-03 | Premium subscribers see no ads anywhere; One-Time Purchase pack ownership does not by itself remove ads outside the pack unless [monetization.md](monetization.md) states otherwise (TBD, Q6). |
+| BR-ADS-04 | Ads must never interrupt an active lesson/exercise or exam-timed task. |
+| BR-ADS-05 | Ad loading failure must never block learning content or degrade the HomeScreen. |
+
+## 8. Monetization (summary)
+
+Authoritative rules, surfaces, entitlements, and store mechanics:
+[monetization.md](monetization.md). Summary only; **all prices TBD**.
+
+| Tier | Access (summary) | Ads | Price |
+|---|---|---|---|
+| Free | Core path in selected categories/levels, daily goals, core gamification, limited review (exact limits TBD) | AdMob on permitted surfaces only; **never HomeScreen** | Free |
+| Premium (subscription) | Full catalogue access per plan terms, all 15 categories, unlimited review, advanced feedback, ad-free everywhere | None | TBD (periods/regional pricing TBD) |
+| One-Time Purchase packs | Permanent access to a defined pack (e.g. IELTS pack, Business pack; catalogue TBD) | Per BR-ADS-03 / Q6 | TBD per pack |
+
+Principles: Free must teach real English and prove value before any paywall
+(vision PP-06); paywalls state price, period, renewal, and cancellation
+plainly; no dark patterns; refunds/restore handled per store policy.
+
+## 9. Phased scope
+
+### 9.1 Phase 1 — MVP (prove the core loop)
+
+**In scope:**
+
+- Flutter Android + iOS app, premium Material 3 UI, replacing the counter demo.
+- Accounts (register/sign in/profile), placement diagnostic, goal selection.
+- HomeScreen per §7, including BR-ADS-01 enforcement and audit.
+- Django REST Framework + PostgreSQL backend; Django Admin CMS with
+  author/review/publish workflow; dev backend `127.0.0.1:8000`.
+- Pre-A1 foundation track + A1–A2 core content across an initial category
+  subset (exact subset/content volume TBD, Q3) with audio, exercises,
+  immediate feedback, mastery tracking.
+- Vocabulary review (basic spaced repetition), core gamification
+  (XP/streaks/levels/achievements), progress/learning-gain views.
+- Monetization plumbing: Free/Premium/One-Time Purchase entitlements,
+  paywall, restore purchases, AdMob on permitted surfaces only.
+- Analytics/crash reporting with consent, privacy/legal pages, account/data
+  controls, opt-in notifications (basic).
+- App-identity resolution (R7) and dependency clean-up (R2/R3) sufficient
+  for store submission.
+
+**Out of scope for Phase 1:** B1–C2 catalogue depth; full IELTS/TOEFL
+programmes; advanced speaking/writing feedback; teacher/classroom tools;
+leagues/social; web/desktop apps; live classes; kids offering.
+
+### 9.2 Phase 2 — Depth
+
+- B1–B2 breadth across all 15 categories; IELTS/TOEFL preparation depth
+  (timed, format-faithful, original practice; rubric feedback).
+- Mature spaced repetition; speaking/pronunciation and writing feedback depth.
+- Additional first languages (order TBD, Q4); teacher assignment/progress basics.
+- Monetization optimisation within BR-ADS-01–05 (pack catalogue expansion,
+  trials if adopted — TBD).
+
+### 9.3 Phase 3 — Scale
+
+- C1–C2 depth; Academic/Business specialisations; Culture, News & Media
+  English at scale with licensed/original material only.
+- Classroom/teacher management; leagues/social learning with moderation and
+  child-safety controls; institutional offerings as justified.
+- Additional platforms (web/tablet optimisations) only on evidence.
+
+### 9.4 Scope-change control
+
+Moving an item between phases, adding a category/level, or changing any
+BR-ADS rule requires a PRD version increment with a §1-style change record.
+Scope creep (old R4) remains a named risk (R4, §12).
+
+## 10. Future expansion (beyond Phase 3, directional)
+
+- Adaptive personalisation driven by measured learning gain, not engagement alone.
+- Partnerships (schools, employers, exam-prep providers) without compromising
+  content rights or honest-claims rules.
+- API/integrations for institutional customers; additional languages of
+  instruction and UI localization.
+- Any expansion must re-validate: content rights (R1), child safety/privacy
+  (R12), store/ad policy (R10/R11), and BR-ADS-01.
+
+## 11. Assumptions
+
+| ID | Assumption | Validation | If false |
+|---|---|---|---|
+| A1 | International learners will create accounts for progress/Premium value. | Phase 1 funnel analytics; guest-mode decision Q1. | Add guest/trial entry; rework onboarding. |
+| A2 | Original/licensed content can be produced at required quality/pace for 15 categories, A1–C2 (phased). | Content plan, author capacity, unit cost before Phase 2 commitments. | Narrow catalogue; delay levels/categories; raise prices (TBD). |
+| A3 | Free + permitted-surface ads + Premium + One-Time Purchase packs fund content/operations. | Pricing research, conversion/ad-yield measurement; prices TBD until then. | Rebalance tiers/limits; seek partnerships/funding. |
+| A4 | Burmese beginner segment is a strong early cohort within the international product. | Cohort activation/retention/gain by first language. | Reorder localization priorities (Q4). |
+| A5 | Django Admin is sufficient as the Phase 1 CMS for author/review/publish. | Content-team trial during Phase 1 build. | Build custom CMS/admin extensions; schedule impact. |
+| A6 | One Flutter codebase serves Android + iOS at premium quality without platform forks. | Phase 1 device/QA matrix, crash-free by platform. | Platform-specific work; release cadence split. |
+| A7 | Learners value CEFR-mapped progress and learning-gain evidence over pure game mechanics. | Retention/gain correlation; user research. | Rebalance gamification vs. assessment. |
+| A8 | Store billing + AdMob are available/compliant in launch regions. | Store/ad policy review per region (R10/R11). | Region gating; alternative payment approach where lawful. |
+
+## 12. Risks
+
+Old v0.1 IDs R1–R9 are retained where still valid (adapted); R10–R15 are new
+for the Day 1 monetized, account-based, international product.
+
+| ID | Risk | L / I | Mitigation |
+|---|---|---|---|
+| R1 | **Content rights:** lesson/exam/media text or audio copied from published courses (e.g. Interchange), official/commercial IELTS/TOEFL material, dictionaries, or news without permission. | M / H | Original-or-licensed policy; rights record per content item in CMS; editorial/legal review before publish; no example content beyond generic/original/minimal. |
+| R2 | **Unused dependencies:** `pubspec.yaml` lists 13 third-party packages (audioplayers, get, provider, dio, cached_network_image, workmanager, permission_handler, flutter_secure_storage, etc.), none imported in `lib/` — bloat, conflicts, slower builds, store-review surface. | H (present) / M | Audit in Phase 1: keep only adopted packages (one state-management approach), remove the rest before store submission. |
+| R3 | **Unpinned versions:** e.g. `cached_network_image` and `permission_handler` unversioned, `flutter_secure_storage: any` — future resolves may break builds. | M / M | Pin every adopted dependency; keep `pubspec.lock` committed; upgrade deliberately with tests. |
+| R4 | **Scope creep:** 15 categories × A1–C2 × 7 segments invites building everything at once. | H / H | Phased scope (§9) + scope-change control (§9.4); Phase 1 proves the loop first. |
+| R5 | **Content production bottleneck:** quality content + audio takes longer than app code. | H / H | Content workstream in parallel from Day 1; CMS workflow (F-12); phased catalogue; TTS only where quality/rights allow (TBD). |
+| R6 | **Script/rendering:** Burmese (and future first-language) text rendering/font issues on some devices. | M / M | Real-device testing incl. low-end Android; bundle suitable fonts if needed. |
+| R7 | **App-identity/signing debt:** package `learn_english1`, template application ID (`com.example.learn_english1`), template labels/title, debug release signing. Changing ID after launch means a different app for users. | H (present) / H | Decide final name/IDs/signing before any public release or store listing (Q7); treat as Phase 1 gate. |
+| R8 | **Retention:** learners try one lesson and do not return. | M / H | Gamification tied to learning (vision PP-02), daily goals, spaced review, D1/D7/D30 measurement (§14). |
+| R9 | **Single-maintainer bus factor:** only the owner can build/release/operate today. | M / M | Document build/release/operations in-repo; CMS reduces content dependency on developers. |
+| R10 | **Payments/store policy:** subscription/pack billing, trials, refunds, price presentation, or regional rules breach Apple/Google policy; entitlement bugs lock out paying users. | M / H | Follow [monetization.md](monetization.md); store-policy review; entitlement tests incl. restore/refund/expiry; prices TBD until approved. |
+| R11 | **Ads policy & trust:** AdMob policy breach, inappropriate ads, accidental HomeScreen ad (BR-ADS-01 breach), or ad load harming learning/retention. | M / H | Permitted-surface allowlist (BR-ADS-02); automated + manual HomeScreen ad audits; ad-category controls; frequency caps (TBD values). |
+| R12 | **Child safety & privacy:** accounts, analytics, ads, and notifications create consent, data-protection, and age-appropriate-design obligations across regions; minors may use the app. | M / H | Minimum-age/consent model decided before launch (Q5); data minimisation; regional privacy review; no open UGC/social in early phases (NG5). |
+| R13 | **Exam-content accuracy:** IELTS/TOEFL practice that misrepresents format, criteria, or difficulty harms candidates and trust; score guarantees would compound it. | M / H | Exam-specialist review; format/criteria source-checking without copying material; honest-claims rule (NG2); learner outcome tracking. |
+| R14 | **Content production scale/economics:** A1–C2 × 15 categories quality content costs more than revenue supports (see A2/A3). | M / H | Phased catalogue; per-category/level unit economics; reuse across categories where pedagogically sound; pack pricing TBD from evidence. |
+| R15 | **Backend/operations:** account, entitlement, or content service outage; data loss; security breach. Dev backend `127.0.0.1:8000` must never be mistaken for production. | M / H | Production hosting/backup/security per [technical_requirements.md](technical_requirements.md) (Q8); environment separation; incident process before launch. |
+
+## 13. Open questions / decisions needed
 
 | ID | Question | Needed before |
 |---|---|---|
-| Q1 | Are the personas (Burmese-speaking A1–A2 Android learners) correct? | Content writing |
-| Q2 | What is the lesson content source, and do we have rights to use its text/audio? Is the 10-lesson target right? | Content writing |
-| Q3 | How will content be authored/updated after MVP (repo data files vs. CMS)? | Post-MVP planning |
-| Q4 | State management: `provider`, `get`, or plain `setState` for MVP? | First feature code |
-| Q5 | Any analytics/crash reporting, or strictly no data collection? | Public release |
-| Q6 | Final app name, package/application ID, and release signing owner? | Public release |
+| Q1 | Guest mode before account creation, or account required at first launch? Social sign-in providers? | Phase 1 onboarding build |
+| Q2 | Premium price/periods, pack catalogue/prices, regional pricing, trials — all currently TBD. Who approves final prices? | Paywall build; store submission |
+| Q3 | Phase 1 category subset and content volume per category/level (lessons, audio minutes, exercise counts)? | Content production start |
+| Q4 | First-language order beyond Burmese; CEFR stage at which first-language support fades to English-only? | Content authoring templates |
+| Q5 | Minimum age, parental-consent and child-safety model, analytics/ads consent by region? | Public launch (R12 gate) |
+| Q6 | Do One-Time Purchase packs remove ads (globally, in-pack, or not at all)? Free-tier limits exactly? | Monetization build ([monetization.md](monetization.md)) |
+| Q7 | Final app name, package/application IDs (Android/iOS), signing owners, store accounts? | Any public release (R7 gate) |
+| Q8 | Production hosting for Django/PostgreSQL, domains, backups, monitoring, on-call? | Closed beta with real accounts |
+| Q9 | Speaking/writing feedback approach per phase (automated, model answers, human review) and in-app honesty wording? | Phase 2 feature build |
+| Q10 | Teacher offering: assignment/progress only or classroom management; pricing (TBD)? | Phase 2–3 scoping |
+| Q11 | Numeric targets for §14 metrics and north-star confirmation (vision §10)? | Phase 1 launch readiness |
+| Q12 | Offline caching scope (downloaded lessons/packs) given S4/NG7? | Phase 1–2 architecture |
 
-## 11. Success metrics (post-launch, if measured)
+## 14. Success metrics
 
-- **Activation:** % of installs completing lesson 1.
-- **Completion:** % of started lessons finished (quiz submitted).
-- **Retention:** % of users returning on day 7.
-- **Learning signal:** Average quiz score improvement on lesson retakes.
-- **Quality:** Crash-free sessions; offline lesson completion rate.
+Definitions are fixed here and in [product_vision.md](product_vision.md) §10;
+numeric targets are TBD pending Q11 and baseline measurement. No metric may
+be optimised by violating BR-ADS-01 or honest-claims rules.
 
-No metric is collected in MVP unless Q5 is decided otherwise; early signal
-can come from direct tester feedback instead.
+| Metric | Definition | Phase gate use |
+|---|---|---|
+| Activation | % new accounts completing placement + first lesson within 24 h | Phase 1 launch health |
+| D1 / D7 / D30 retention | % activated users active on day 1 / 7 / 30 | Retention priority; phase progression |
+| Lesson completion | % started lessons completed; % at mastery threshold | Content/difficulty calibration |
+| Learning gain | Entry vs. re-test improvement on CEFR outcome checks (unseen items) | Core effectiveness proof (G2) |
+| Review adherence | % due spaced-review items done within 48 h | Habit + memory predictor |
+| Conversion | Free → Premium / One-Time Purchase rate; trial-to-paid if trials adopted (TBD) | Business sustainability (G6) |
+| Revenue quality | Subscription churn, refund rate, ad revenue per Free active user (never HomeScreen) | Trust-compatible monetization |
+| Crash-free rate | % sessions/users crash-free, per platform, per release | Release gate (G5) |
+| Content quality | % published items CEFR-tagged + editorially approved; error reports / 1,000 completions | Priority-1 control (G4) |
+| BR-ADS-01 compliance | HomeScreen ad impressions (target: exactly 0) via audit/analytics | Absolute gate, every release |
 
-## 12. Acceptance criteria for this deliverable
+## 15. Acceptance criteria
 
-- [x] Repo/status inspected before writing (baseline recorded above).
-- [x] PRD exists in-repo and is usable: problem, goals, personas, MVP scope,
-      requirements, assumptions, risks, open questions.
-- [x] Only documentation added; no app code, dependencies, or config changed.
-- [x] Changed files, checks, and known limitations documented in
-      `PROJECT_STATUS.md` (repo root).
+### 15.1 Product acceptance (Phase 1, summary — detail in SRS/feature docs)
+
+- [ ] AC-01: New user can register, complete placement, reach HomeScreen, and
+      complete a first lesson with feedback in one session (G1).
+- [ ] AC-02: **HomeScreen displays no advertisements** — verified on Android
+      and iOS, Free and Premium accounts, fresh install and upgrade, online
+      and offline, including banner/interstitial/rewarded/native/sponsored
+      formats (BR-ADS-01). Any HomeScreen ad impression fails acceptance.
+- [ ] AC-03: Ads appear only on [monetization.md](monetization.md) permitted
+      surfaces, never interrupt lessons/timed tasks, and never block content
+      on load failure (BR-ADS-02/04/05); Premium sees no ads anywhere.
+- [ ] AC-04: Free, Premium, and One-Time Purchase entitlements grant/deny
+      access correctly, including purchase, restore, expiry, and refund paths.
+- [ ] AC-05: Lessons/exercises are tagged by category (of the 15), CEFR level,
+      and outcome ID; progress, mastery, XP/streaks, and review queue persist
+      server-side and sync across devices for the same account.
+- [ ] AC-06: Content can be authored, reviewed, and published via Django Admin
+      CMS and appears in-app without an app release; unpublished content is
+      never visible to learners.
+- [ ] AC-07: Pre-A1 foundation track feeds into A1 and is nowhere marketed or
+      sold as a separate CEFR level (§5.2).
+- [ ] AC-08: No published content reproduces copyrighted course/exam/media
+      material; every item has a rights record (R1). No score/band/CEFR
+      certification guarantee appears anywhere in-app or in store listings (NG2).
+- [ ] AC-09: Privacy/consent, account/data controls, and age model per Q5 are
+      implemented and reviewed before public launch (R12).
+- [ ] AC-10: App identity/signing resolved (R7/Q7), unused/unpinned
+      dependencies resolved (R2/R3), crash-free and performance gates met on
+      the agreed device matrix (targets TBD, Q11).
+
+### 15.2 Acceptance criteria for this document deliverable
+
+- [x] Repo/status inspected before writing (baseline `31ce6a3` recorded above).
+- [x] Draft v0.1 revised into v1.0 Day 1 PRD with explicit supersession
+      record (§1.2) and retained material (§1.3).
+- [x] HomeScreen no-ads rule stated as BR-ADS-01 (§7) with acceptance
+      criterion AC-02 (§15.1).
+- [x] Sibling documents cross-linked with relative links (§Companion documents).
+- [x] Only documentation written; no app code, dependencies, or config changed,
+      and nothing committed or pushed by this task.
